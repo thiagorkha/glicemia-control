@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#2563eb">
+    <title>Controle de Glicemia</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .screen {
+            display: none;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 18px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f3f4f6;
+            color: #374151;
+        }
+
+        .btn-secondary:hover {
+            background: #e5e7eb;
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .input-group {
+            margin: 20px 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #374151;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .back-btn {
+            background: none;
+            border: none;
+            color: #667eea;
+            font-size: 14px;
+            cursor: pointer;
+            margin-bottom: 20px;
+            padding: 5px 0;
+            font-weight: 600;
+        }
+
+        .back-btn:hover {
+            text-decoration: underline;
+        }
+
+        .results {
+            margin-top: 20px;
+        }
+
+        .result-item {
+            background: #f9fafb;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            border-left: 4px solid #667eea;
+        }
+
+        .result-date {
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 5px;
+        }
+
+        .result-value {
+            font-size: 24px;
+            color: #667eea;
+            font-weight: 700;
+        }
+
+        .result-unit {
+            font-size: 14px;
+            color: #6b7280;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .spinner {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            text-align: center;
+        }
+
+        .success {
+            background: #d1fae5;
+            color: #065f46;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            text-align: center;
+        }
+
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+            .btn, .back-btn, .input-group {
+                display: none !important;
+            }
+            .screen {
+                box-shadow: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Tela Principal -->
+    <div class="container">
+        <div id="homeScreen" class="screen active">
+            <h1>🩸 Controle de Glicemia</h1>
+            <p class="subtitle">Gerencie suas medições de forma simples</p>
+            <button class="btn btn-primary" onclick="showScreen('markScreen')">
+                📝 Marcar Medições
+            </button>
+            <button class="btn btn-secondary" onclick="showScreen('consultScreen')">
+                📊 Consultar Medições
+            </button>
+        </div>
+
+        <!-- Tela de Marcar Medições -->
+        <div id="markScreen" class="screen">
+            <button class="back-btn" onclick="showScreen('homeScreen')">← Voltar</button>
+            <h1>Marcar Medição</h1>
+            <p class="subtitle">Registre sua glicemia atual</p>
+            
+            <div id="markMessage"></div>
+            
+            <div class="input-group">
+                <label for="glicemiaValue">Valor da Glicemia (mg/dL)</label>
+                <input type="number" id="glicemiaValue" placeholder="Ex: 120" min="0" max="600">
+            </div>
+            
+            <button class="btn btn-primary" onclick="saveGlicemia()">
+                ✓ Marcar
+            </button>
+        </div>
+
+        <!-- Tela de Consultar Medições -->
+        <div id="consultScreen" class="screen">
+            <button class="back-btn" onclick="showScreen('homeScreen')">← Voltar</button>
+            <h1>Consultar Medições</h1>
+            <p class="subtitle">Visualize seu histórico</p>
+            
+            <div id="consultMessage"></div>
+            
+            <div class="input-group">
+                <label for="dataInicial">Data Inicial</label>
+                <input type="date" id="dataInicial">
+            </div>
+            
+            <div class="input-group">
+                <label for="dataFinal">Data Final</label>
+                <input type="date" id="dataFinal">
+            </div>
+            
+            <button class="btn btn-primary" onclick="consultGlicemia()">
+                🔍 Visualizar
+            </button>
+            
+            <div id="results" class="results"></div>
+        </div>
+    </div>
+
+    <script>
+        // CONFIGURAÇÃO: Cole aqui a URL do seu Web App do Google Apps Script
+        const SCRIPT_URL = 'COLE_AQUI_A_URL_DO_SEU_APPS_SCRIPT';
+
+        // Registrar Service Worker para PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('Service Worker registrado'))
+                    .catch(err => console.log('Erro ao registrar Service Worker:', err));
+            });
+        }
+
+        // Navegação entre telas
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        // Salvar medição de glicemia
+        async function saveGlicemia() {
+            const value = document.getElementById('glicemiaValue').value;
+            const messageDiv = document.getElementById('markMessage');
+            
+            if (!value) {
+                messageDiv.innerHTML = '<div class="error">Por favor, digite um valor</div>';
+                return;
+            }
+
+            if (!SCRIPT_URL || SCRIPT_URL === 'COLE_AQUI_A_URL_DO_SEU_APPS_SCRIPT') {
+                messageDiv.innerHTML = '<div class="error">Configure a URL do Apps Script primeiro!</div>';
+                return;
+            }
+
+            messageDiv.innerHTML = '<div class="loading"><div class="spinner"></div><p>Salvando...</p></div>';
+
+            try {
+                const now = new Date();
+                const data = now.toLocaleDateString('pt-BR');
+                const hora = now.toLocaleTimeString('pt-BR');
+
+                const response = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        action: 'save',
+                        data: data,
+                        hora: hora,
+                        glicemia: value
+                    })
+                });
+
+                // Com no-cors, assumimos sucesso se não houver erro
+                messageDiv.innerHTML = '<div class="success">✓ Medição salva com sucesso!</div>';
+                document.getElementById('glicemiaValue').value = '';
+                
+                setTimeout(() => {
+                    messageDiv.innerHTML = '';
+                }, 3000);
+
+            } catch (error) {
+                console.error('Erro:', error);
+                messageDiv.innerHTML = '<div class="error">Erro ao salvar. Verifique sua conexão.</div>';
+            }
+        }
+
+        // Consultar medições
+        async function consultGlicemia() {
+            const dataInicial = document.getElementById('dataInicial').value;
+            const dataFinal = document.getElementById('dataFinal').value;
+            const resultsDiv = document.getElementById('results');
+            const messageDiv = document.getElementById('consultMessage');
+            
+            if (!dataInicial || !dataFinal) {
+                messageDiv.innerHTML = '<div class="error">Por favor, selecione as datas</div>';
+                return;
+            }
+
+            if (!SCRIPT_URL || SCRIPT_URL === 'COLE_AQUI_A_URL_DO_SEU_APPS_SCRIPT') {
+                messageDiv.innerHTML = '<div class="error">Configure a URL do Apps Script primeiro!</div>';
+                return;
+            }
+
+            resultsDiv.innerHTML = '<div class="loading"><div class="spinner"></div><p>Carregando...</p></div>';
+            messageDiv.innerHTML = '';
+
+            try {
+                const url = `${SCRIPT_URL}?action=consult&dataInicial=${dataInicial}&dataFinal=${dataFinal}`;
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if (data.success && data.records && data.records.length > 0) {
+                    let html = '';
+                    data.records.forEach(record => {
+                        html += `
+                            <div class="result-item">
+                                <div class="result-date">📅 ${record.data} às ${record.hora}</div>
+                                <div class="result-value">${record.glicemia} <span class="result-unit">mg/dL</span></div>
+                            </div>
+                        `;
+                    });
+                    html += '<button class="btn btn-success" onclick="window.print()">🖨️ Imprimir</button>';
+                    resultsDiv.innerHTML = html;
+                } else {
+                    resultsDiv.innerHTML = '<div class="error">Nenhuma medição encontrada neste período</div>';
+                }
+
+            } catch (error) {
+                console.error('Erro:', error);
+                resultsDiv.innerHTML = '<div class="error">Erro ao consultar. Verifique sua conexão.</div>';
+            }
+        }
+
+        // Definir data inicial e final como hoje ao carregar
+        window.addEventListener('load', () => {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('dataInicial').value = today;
+            document.getElementById('dataFinal').value = today;
+        });
+    </script>
+</body>
+</html>
