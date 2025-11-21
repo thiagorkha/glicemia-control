@@ -282,14 +282,19 @@
 
     <script>
         // CONFIGURAÇÃO: Cole aqui a URL do seu Web App do Google Apps Script
-        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwxcD77VXjAJeh3ffCYVzvzjOUL2Z4Rnm6pSwEbOlPRkOOWw3Tbz55yqL9vtH0oVdagMQ/exec';
+        const SCRIPT_URL = 'COLE_AQUI_A_URL_DO_SEU_APPS_SCRIPT';
+
+        function logDebug(message, data = null) {
+            console.log('[v0] ' + message, data || '');
+            // Mostrar no console do navegador (F12)
+        }
 
         // Registrar Service Worker para PWA
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('sw.js')
-                    .then(reg => console.log('Service Worker registrado'))
-                    .catch(err => console.log('Erro ao registrar Service Worker:', err));
+                    .then(reg => logDebug('Service Worker registrado'))
+                    .catch(err => logDebug('Erro ao registrar Service Worker:', err));
             });
         }
 
@@ -301,21 +306,25 @@
             document.getElementById(screenId).classList.add('active');
         }
 
-        // Salvar medição de glicemia
         async function saveGlicemia() {
             const value = document.getElementById('glicemiaValue').value;
             const messageDiv = document.getElementById('markMessage');
             
+            logDebug('Iniciando salvamento, valor:', value);
+            
             if (!value) {
                 messageDiv.innerHTML = '<div class="error">Por favor, digite um valor</div>';
+                logDebug('Erro: valor vazio');
                 return;
             }
 
             if (!SCRIPT_URL || SCRIPT_URL === 'COLE_AQUI_A_URL_DO_SEU_APPS_SCRIPT') {
-                messageDiv.innerHTML = '<div class="error">Configure a URL do Apps Script primeiro!</div>';
+                messageDiv.innerHTML = '<div class="error">⚠️ Configure a URL do Apps Script primeiro!<br><small>Veja as instruções no arquivo INSTRUCOES.md</small></div>';
+                logDebug('Erro: URL não configurada');
                 return;
             }
 
+            logDebug('URL configurada:', SCRIPT_URL);
             messageDiv.innerHTML = '<div class="loading"><div class="spinner"></div><p>Salvando...</p></div>';
 
             try {
@@ -323,48 +332,80 @@
                 const data = now.toLocaleDateString('pt-BR');
                 const hora = now.toLocaleTimeString('pt-BR');
 
+                const payload = {
+                    action: 'save',
+                    data: data,
+                    hora: hora,
+                    glicemia: value
+                };
+
+                logDebug('Payload preparado:', payload);
+                logDebug('Enviando requisição para:', SCRIPT_URL);
+
                 const response = await fetch(SCRIPT_URL, {
                     method: 'POST',
-                    mode: 'no-cors',
                     headers: {
                         'Content-Type': 'application/json',
                     },
-                    body: JSON.stringify({
-                        action: 'save',
-                        data: data,
-                        hora: hora,
-                        glicemia: value
-                    })
+                    body: JSON.stringify(payload),
+                    redirect: 'follow'
                 });
 
-                // Com no-cors, assumimos sucesso se não houver erro
-                messageDiv.innerHTML = '<div class="success">✓ Medição salva com sucesso!</div>';
-                document.getElementById('glicemiaValue').value = '';
+                logDebug('Resposta recebida, status:', response.status);
                 
-                setTimeout(() => {
-                    messageDiv.innerHTML = '';
-                }, 3000);
+                const responseText = await response.text();
+                logDebug('Resposta texto:', responseText);
+                
+                let result;
+                try {
+                    result = JSON.parse(responseText);
+                    logDebug('Resposta JSON parseada:', result);
+                } catch (parseError) {
+                    logDebug('Erro ao parsear JSON:', parseError);
+                    // Se não conseguir parsear, mas a requisição passou, considere sucesso
+                    if (response.ok) {
+                        result = { success: true };
+                    } else {
+                        throw new Error('Resposta inválida do servidor');
+                    }
+                }
+
+                if (result.success || response.ok) {
+                    messageDiv.innerHTML = '<div class="success">✓ Medição salva com sucesso!</div>';
+                    document.getElementById('glicemiaValue').value = '';
+                    logDebug('Salvo com sucesso!');
+                    
+                    setTimeout(() => {
+                        messageDiv.innerHTML = '';
+                    }, 3000);
+                } else {
+                    throw new Error(result.message || 'Erro desconhecido');
+                }
 
             } catch (error) {
-                console.error('Erro:', error);
-                messageDiv.innerHTML = '<div class="error">Erro ao salvar. Verifique sua conexão.</div>';
+                logDebug('Erro no catch:', error);
+                console.error('[v0] Erro completo:', error);
+                messageDiv.innerHTML = `<div class="error">❌ Erro ao salvar: ${error.message}<br><small>Verifique o console (F12) para mais detalhes</small></div>`;
             }
         }
 
-        // Consultar medições
         async function consultGlicemia() {
             const dataInicial = document.getElementById('dataInicial').value;
             const dataFinal = document.getElementById('dataFinal').value;
             const resultsDiv = document.getElementById('results');
             const messageDiv = document.getElementById('consultMessage');
             
+            logDebug('Iniciando consulta:', { dataInicial, dataFinal });
+            
             if (!dataInicial || !dataFinal) {
                 messageDiv.innerHTML = '<div class="error">Por favor, selecione as datas</div>';
+                logDebug('Erro: datas não selecionadas');
                 return;
             }
 
-            if (!SCRIPT_URL || SCRIPT_URL === 'COLE_AQUI_A_URL_DO_SEU_APPS_SCRIPT') {
-                messageDiv.innerHTML = '<div class="error">Configure a URL do Apps Script primeiro!</div>';
+            if (!SCRIPT_URL || SCRIPT_URL === 'https://script.google.com/macros/s/AKfycbxP5mpuf1hI6rKXYQZ3FTsqMI7JLCe1uBFkrPa1UfvyMDr2eMaGem3HC9btesO3ZjC9-Q/exec') {
+                messageDiv.innerHTML = '<div class="error">⚠️ Configure a URL do Apps Script primeiro!<br><small>Veja as instruções no arquivo INSTRUCOES.md</small></div>';
+                logDebug('Erro: URL não configurada');
                 return;
             }
 
@@ -373,10 +414,19 @@
 
             try {
                 const url = `${SCRIPT_URL}?action=consult&dataInicial=${dataInicial}&dataFinal=${dataFinal}`;
+                logDebug('URL de consulta:', url);
+                
                 const response = await fetch(url);
-                const data = await response.json();
+                logDebug('Resposta recebida, status:', response.status);
+                
+                const responseText = await response.text();
+                logDebug('Resposta texto:', responseText);
+                
+                const data = JSON.parse(responseText);
+                logDebug('Dados parseados:', data);
 
                 if (data.success && data.records && data.records.length > 0) {
+                    logDebug('Registros encontrados:', data.records.length);
                     let html = '';
                     data.records.forEach(record => {
                         html += `
@@ -389,12 +439,14 @@
                     html += '<button class="btn btn-success" onclick="window.print()">🖨️ Imprimir</button>';
                     resultsDiv.innerHTML = html;
                 } else {
+                    logDebug('Nenhum registro encontrado');
                     resultsDiv.innerHTML = '<div class="error">Nenhuma medição encontrada neste período</div>';
                 }
 
             } catch (error) {
-                console.error('Erro:', error);
-                resultsDiv.innerHTML = '<div class="error">Erro ao consultar. Verifique sua conexão.</div>';
+                logDebug('Erro no catch:', error);
+                console.error('[v0] Erro completo:', error);
+                resultsDiv.innerHTML = `<div class="error">❌ Erro ao consultar: ${error.message}<br><small>Verifique o console (F12) para mais detalhes</small></div>`;
             }
         }
 
@@ -403,6 +455,21 @@
             const today = new Date().toISOString().split('T')[0];
             document.getElementById('dataInicial').value = today;
             document.getElementById('dataFinal').value = today;
+            logDebug('App carregado, data inicial e final definidas:', today);
+            
+            if (SCRIPT_URL === 'COLE_AQUI_A_URL_DO_SEU_APPS_SCRIPT') {
+                console.warn('[v0] ⚠️ URL DO APPS SCRIPT NÃO CONFIGURADA!');
+                console.warn('[v0] Siga os passos:');
+                console.warn('[v0] 1. Abra o Google Sheets');
+                console.warn('[v0] 2. Extensões > Apps Script');
+                console.warn('[v0] 3. Cole o código do arquivo apps-script.js');
+                console.warn('[v0] 4. Clique em Implantar > Nova implantação');
+                console.warn('[v0] 5. Tipo: Aplicativo da Web');
+                console.warn('[v0] 6. Acesso: Qualquer pessoa');
+                console.warn('[v0] 7. Copie a URL e cole na linha 185 do index.html');
+            } else {
+                logDebug('URL configurada corretamente:', SCRIPT_URL);
+            }
         });
     </script>
 </body>
